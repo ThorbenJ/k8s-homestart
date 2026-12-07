@@ -1,0 +1,139 @@
+# Example only. Copy and set the HOMESTART_* env values for your cluster.
+# Image tag is whatever you published (see GitHub Releases / GHCR).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: homestart
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: k8s-homestart
+  namespace: homestart
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: k8s-homestart
+rules:
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: k8s-homestart
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: k8s-homestart
+subjects:
+  - kind: ServiceAccount
+    name: k8s-homestart
+    namespace: homestart
+---
+# Grant get/watch on the CA secret in *its* namespace. Edit name/namespace.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: k8s-homestart-ca
+  namespace: cert-namespace
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["my-ca-secret"]
+    verbs: ["get", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: k8s-homestart-ca
+  namespace: cert-namespace
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: k8s-homestart-ca
+subjects:
+  - kind: ServiceAccount
+    name: k8s-homestart
+    namespace: homestart
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: k8s-homestart
+  namespace: homestart
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: k8s-homestart
+  template:
+    metadata:
+      labels:
+        app: k8s-homestart
+    spec:
+      serviceAccountName: k8s-homestart
+      containers:
+        - name: k8s-homestart
+          image: ghcr.io/thorbenj/k8s-homestart:latest
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: HOMESTART_LISTEN
+              value: ":8080"
+            - name: HOMESTART_LAN_ENABLED
+              value: "true"
+            - name: HOMESTART_LAN_LABEL
+              value: "Internal LAN"
+            - name: HOMESTART_LAN_HOST_SUFFIX
+              value: ".example.lan"
+            - name: HOMESTART_LAN_REQUIRE_TLS
+              value: "true"
+            # - name: HOMESTART_LAN_INGRESS_CLASS
+            #   value: lan-ingress
+            - name: HOMESTART_PUBLIC_ENABLED
+              value: "true"
+            - name: HOMESTART_PUBLIC_LABEL
+              value: "Public Services"
+            - name: HOMESTART_PUBLIC_HOST_SUFFIX
+              value: ".example.com"
+            - name: HOMESTART_PUBLIC_REQUIRE_TLS
+              value: "true"
+            # - name: HOMESTART_PUBLIC_INGRESS_CLASS
+            #   value: public-ingress
+            - name: HOMESTART_TRUST_ENABLED
+              value: "true"
+            - name: HOMESTART_TRUST_LABEL
+              value: "Setup trust"
+            - name: HOMESTART_TRUST_CA_SECRETS
+              value: "cert-namespace/my-ca-secret:LAN CA"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: k8s-homestart
+  namespace: homestart
+spec:
+  selector:
+    app: k8s-homestart
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

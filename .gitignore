@@ -1,0 +1,5 @@
+/k8s-homestart
+/bin/
+*.tar
+*.tar.gz
+.DS_Store

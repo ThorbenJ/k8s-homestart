@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} · Home Start</title>
+  <style>
+    :root {
+      --yellow: #f7e14a;
+      --card: #fffdf2;
+      --ink: #1a1a1a;
+      --muted: #4a4a4a;
+      --line: #d4bc1a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--yellow);
+      color: var(--ink);
+      font: 18px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    main {
+      max-width: 40rem;
+      margin: 0 auto;
+      padding: 0 1rem 2.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+    .tabs {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      background: var(--yellow);
+      padding: 0.85rem 0 0.7rem;
+    }
+    .tab {
+      flex: 1 1 6.5rem;
+      text-align: center;
+      text-decoration: none;
+      color: var(--ink);
+      background: var(--card);
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      padding: 0.7rem 0.45rem;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+    .tab.active {
+      background: var(--ink);
+      color: var(--yellow);
+    }
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 0.1rem 0 0;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
+      box-shadow: 0 1px 0 var(--line);
+    }
+    .card h2 {
+      margin: 0 0 0.45rem;
+      font-size: 1.05rem;
+    }
+    .card p { margin: 0.35rem 0; color: var(--muted); font-size: 0.95rem; }
+    ol { margin: 0.4rem 0 0.7rem; padding-left: 1.2rem; color: var(--muted); font-size: 0.95rem; }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      margin-top: 0.6rem;
+    }
+    a.btn {
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      color: var(--ink);
+      background: var(--yellow);
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      padding: 0.7rem 0.9rem;
+      font-weight: 700;
+    }
+    a.host {
+      display: block;
+      font-weight: 700;
+      color: var(--ink);
+      text-decoration: none;
+      word-break: break-all;
+    }
+    a.host:hover { text-decoration: underline; }
+    .hint { margin: 0.3rem 0 0; color: var(--muted); font-size: 0.95rem; }
+    .warn { color: #7a2e00; }
+    .empty { color: var(--muted); }
+  </style>
+</head>
+<body>
+<main>
+  <nav class="tabs" aria-label="Sections">
+    {{range .Tabs}}
+    <a class="tab{{if .Active}} active{{end}}" href="{{.Path}}"{{if .Active}} aria-current="page"{{end}}>{{.Label}}</a>
+    {{end}}
+  </nav>
+
+  {{if eq .Kind "trust"}}
+    {{range .CAs}}
+    <section class="card">
+      <h2>{{.Display}}</h2>
+      {{if .Ready}}
+      <p>Install this certificate so HTTPS names that use it show a padlock. Open this tab over HTTP if the browser does not trust it yet.</p>
+      <ol>
+        <li>Apple: download the profile, install it in Settings, then enable full trust under Certificate Trust Settings.</li>
+        <li>Windows: download the DER file and install it into Trusted Root Certification Authorities.</li>
+        <li>Linux / Firefox: download the PEM and import it as a certificate authority.</li>
+      </ol>
+      <div class="actions">
+        <a class="btn" href="/ca/{{.ID}}.mobileconfig">Apple profile</a>
+        <a class="btn" href="/ca/{{.ID}}.cer">Windows (DER)</a>
+        <a class="btn" href="/ca/{{.ID}}.crt">PEM certificate</a>
+      </div>
+      {{else}}
+      <p class="warn">Certificate secret is not available yet.{{if .Error}} {{.Error}}{{end}}</p>
+      {{end}}
+    </section>
+    {{else}}
+    <section class="card">
+      <p class="empty">No CA secrets configured.</p>
+    </section>
+    {{end}}
+  {{else}}
+    {{if .Services}}
+      {{range .Services}}
+      <section class="card">
+        <a class="host" href="https://{{.Host}}">{{.Host}}</a>
+        {{if .Hint}}<p class="hint">{{.Hint}}</p>{{end}}
+      </section>
+      {{end}}
+    {{else}}
+      <section class="card">
+        <p class="empty">No matching HTTPS Ingress hosts right now.</p>
+      </section>
+    {{end}}
+  {{end}}
+</main>
+</body>
+</html>
