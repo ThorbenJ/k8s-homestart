@@ -59,7 +59,7 @@ RBAC in the example: ClusterRole `get,list,watch` on Ingresses; Role `get,list,w
 
 Debian images (`golang:1.27-bookworm` build, `debian:bookworm-slim` runtime). Pushing a git tag builds `linux/amd64` and `linux/arm64` to `ghcr.io/<github-owner>/k8s-homestart:<tag>` and `:latest`:
 
-- any tag starting with `v` (for example `v2026.12.07` or `v2026.12.07b`)
+- `v2026.12.07`, `v2026.12.07b` (`v*.*.*` / `v**`; GitHub globs, `*` does not match `.`)
 
 Mark the GHCR package public if clusters pull without a secret.
 
