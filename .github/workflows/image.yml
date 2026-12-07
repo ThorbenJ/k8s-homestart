@@ -37,6 +37,9 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - id: meta
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
       - id: build
         uses: docker/build-push-action@v6
         with:
@@ -49,7 +52,7 @@ jobs:
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.title=k8s-homestart
-          outputs: type=image,name=ghcr.io/${{ github.repository }},push-by-digest=true,name-canonical=true,push=true
+          outputs: type=image,name=${{ steps.meta.outputs.image }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=${{ matrix.pair }}
           cache-to: type=gha,mode=max,scope=${{ matrix.pair }}
 
@@ -87,7 +90,7 @@ jobs:
       - name: Create tags
         working-directory: /tmp/digests
         run: |
-          image="ghcr.io/${{ github.repository }}"
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
           tag="${GITHUB_REF_NAME}"
           docker buildx imagetools create \
             -t "${image}:${tag}" \
