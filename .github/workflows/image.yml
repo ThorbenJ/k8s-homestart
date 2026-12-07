@@ -3,10 +3,7 @@ name: Image
 on:
   push:
     tags:
-      # Globs, not regex (no $). GitHub's * does not match '.', so v* misses
-      # v2026.12.07. v*.*.* matches v2026.12.07 and v2026.12.07b; v** is backup.
       - "v*.*.*"
-      - "v**"
 
 permissions:
   contents: read
